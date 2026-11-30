@@ -1,6 +1,6 @@
 # Nexus Workbench — Ryan Vo
 
-Current version: `1.7.0`.
+Current version: `1.8.0`.
 
 > Work in progress. This checkpoint may be incomplete or fail tests. See PLAN.md and STATUS.md before use.
 
@@ -127,6 +127,7 @@ graph TB
 | GET | /api/v1/cache/stats | Get cache statistics |
 | POST | /api/v1/cache/policies/{name}/enable | Enable cache policy |
 | POST | /api/v1/cache/policies/{name}/disable | Disable cache policy |
+| POST | /api/v1/cache/evict | Evict cache slots under the active policy (`count`, default 1) |
 
 ## Security Limitations
 

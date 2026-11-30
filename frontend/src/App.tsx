@@ -254,6 +254,8 @@ function CachePage() {
     fetchData()
   }, [])
 
+  const [evictMessage, setEvictMessage] = useState<string | null>(null)
+
   const handlePolicyToggle = async (policyName: string, enable: boolean) => {
     try {
       await api.post(`/v1/cache/policies/${policyName}/${enable ? 'enable' : 'disable'}`)
@@ -264,6 +266,21 @@ function CachePage() {
       )
     } catch (err) {
       alert('Failed to update policy')
+    }
+  }
+
+  const handleEvict = async () => {
+    try {
+      const response = await api.post('/v1/cache/evict', { count: 1 })
+      const evicted = response.data.evicted as Array<{ layer: number; expert_id: number }>
+      const label = evicted.length
+        ? evicted.map((slot) => `L${slot.layer}/E${slot.expert_id}`).join(', ')
+        : 'nothing (cache empty)'
+      setEvictMessage(`Evicted ${evicted.length} slot(s): ${label}`)
+      const statsResponse = await api.get('/v1/cache/stats')
+      setStats(statsResponse.data)
+    } catch (err) {
+      setEvictMessage('Failed to evict cache slot')
     }
   }
 
@@ -327,6 +344,16 @@ function CachePage() {
               <span className="stat-value">{(stats?.max_size_mb || 0).toFixed(1)} MB</span>
               <span className="stat-label">Max Size</span>
             </div>
+          </div>
+          <div style={{ marginTop: '1.5rem' }}>
+            <button className="btn btn-secondary" onClick={handleEvict}>
+              Evict one slot
+            </button>
+            {evictMessage && (
+              <p style={{ marginTop: '0.75rem', fontSize: '0.875rem', color: '#64748b' }}>
+                {evictMessage}
+              </p>
+            )}
           </div>
         </div>
       </div>
