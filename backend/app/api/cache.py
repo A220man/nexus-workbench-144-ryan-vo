@@ -1,6 +1,6 @@
 """Expert cache management endpoints."""
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Dict
 from app.services.cache import get_cache, PlacementPolicy, LayerStats
 
@@ -41,6 +41,22 @@ class CacheStats(BaseModel):
 class PolicyActionResponse(BaseModel):
     policy: str
     enabled: bool
+
+
+class EvictRequest(BaseModel):
+    count: int = Field(default=1, ge=0, description="Number of slots to evict")
+
+
+class EvictedSlot(BaseModel):
+    layer: int
+    expert_id: int
+
+
+class EvictResponse(BaseModel):
+    requested: int
+    evicted: List[EvictedSlot]
+    evictions_total: int
+    current_size_mb: float
 
 
 @router.get("/policies", response_model=PolicyListResponse)
@@ -121,3 +137,21 @@ async def disable_policy(policy_name: str):
     # For now, disabling means reverting to LRU
     cache.set_policy("lru", enabled=True)
     return {"policy": policy_name, "enabled": False}
+
+
+@router.post("/evict", response_model=EvictResponse)
+async def evict_slots(request: EvictRequest):
+    """Evict cache slots using the active placement policy."""
+    cache = get_cache()
+    try:
+        keys = cache.evict(request.count)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    stats = cache.get_stats()
+    return {
+        "requested": request.count,
+        "evicted": [{"layer": layer, "expert_id": expert_id} for layer, expert_id in keys],
+        "evictions_total": stats.evictions,
+        "current_size_mb": stats.current_size_mb,
+    }

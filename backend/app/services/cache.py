@@ -89,6 +89,7 @@ class ExpertCache:
         self._gate_momentum_history: Dict[Tuple[int, int], float] = {}
         self._gate_momentum_decay: float = 0.95  # Decay factor for momentum
         self._stats = CacheStats(max_size_mb=max_size_mb)
+        self._last_evicted_key: Optional[Tuple[int, int]] = None
 
     @property
     def policy(self) -> PlacementPolicy:
@@ -267,6 +268,7 @@ class ExpertCache:
             victim_key = min(self._slots.keys(), key=lambda k: self._slots[k].last_access)
 
         victim = self._slots.pop(victim_key)
+        self._last_evicted_key = victim_key
         self._stats.current_size_mb -= victim.size_mb
         self._stats.evictions += 1
         self._stats.layer_stats[victim.layer].evictions += 1
@@ -319,6 +321,21 @@ class ExpertCache:
             PlacementPolicy.LFRU_GATED: "LRU with router gating hints",
         }
         return descriptions.get(policy, "")
+
+    def evict(self, count: int = 1) -> List[Tuple[int, int]]:
+        """Evict up to `count` slots using the active policy.
+
+        Returns the (layer, expert_id) keys that were evicted, in eviction order.
+        """
+        if count < 0:
+            raise ValueError("count must be non-negative")
+        evicted: List[Tuple[int, int]] = []
+        with self._lock:
+            while len(evicted) < count and self._slots:
+                self._evict_one()
+                # _evict_one records the victim key it just popped.
+                evicted.append(self._last_evicted_key)
+        return evicted
 
     def clear(self):
         """Clear all cache slots."""

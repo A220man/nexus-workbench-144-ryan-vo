@@ -1,8 +1,18 @@
 # Changelog
 
+## 1.8.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
 ## 1.7.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
+
+### Added
+- `ExpertCache.evict(count)` for manual slot eviction under the active placement policy
+- `POST /api/v1/cache/evict` returning evicted `(layer, expert_id)` keys and updated totals
+- "Evict one slot" control on the Cache page with statistics refresh
+- `backend/tests/test_evict.py` covering LRU order, gate-momentum order, occupancy cap, empty cache, and count validation
 
 ## 1.6.0 — work-in-progress checkpoint
 
