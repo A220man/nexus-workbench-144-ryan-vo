@@ -81,3 +81,14 @@ def test_evict_respects_gate_momentum_policy():
     cache.put(0, 1, b"high", gate_score=0.9)
     assert cache.evict(1) == [(0, 0)]
     assert cache.get(0, 1) == b"high"
+
+@pytest.mark.asyncio
+async def test_evict_count_zero_through_api(client: AsyncClient):
+    """Evicting with count=0 through the API evicts nothing and keeps counter at zero."""
+    get_cache().clear()
+    response = await client.post("/api/v1/cache/evict", json={"count": 0})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["requested"] == 0
+    assert data["evicted"] == []
+    assert data["evictions_total"] == 0
