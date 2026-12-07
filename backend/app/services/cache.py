@@ -218,12 +218,21 @@ class ExpertCache:
                 store_size_mb = size_mb
                 store_data = data
 
+            # Replacing an existing slot must first release the old footprint so
+            # accounting (global and per-layer) does not drift upward on overwrite.
+            is_new = key not in self._slots
+            replaced_size_mb = 0.0
+            if not is_new:
+                old_slot = self._slots[key]
+                replaced_size_mb = old_slot.size_mb
+                self._stats.current_size_mb -= replaced_size_mb
+                self._stats.layer_stats[layer].current_size_mb -= replaced_size_mb
+
             # Check if we need to evict
             while self._stats.current_size_mb + store_size_mb > self._max_size_mb and self._slots:
                 self._evict_one()
 
             # Add new slot
-            is_new = key not in self._slots
             slot_compressed = was_compressed and self._enable_compression
 
             self._slots[key] = ExpertSlot(
