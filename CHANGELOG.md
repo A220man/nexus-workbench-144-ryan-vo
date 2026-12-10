@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.11.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
+## 1.10.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
+## 1.9.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
+## 1.8.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
+## 1.7.0 — work-in-progress checkpoint
+
+### Added
+- `ExpertCache.evict(count)` for manual slot eviction under the active placement policy
+
+### Changed
+- None
+
+## 1.10.0 — work-in-progress checkpoint
+
+### Added
+- POST /api/v1/cache/evict endpoint with full eviction reporting under active placement policy
+
+# Changelog
+
 ## 1.10.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
