@@ -81,3 +81,27 @@ async def test_get_layer_stats_not_found(client: AsyncClient):
     """Test getting stats for non-existent layer."""
     response = await client.get("/api/v1/cache/stats/layer/999")
     assert response.status_code == 404
+
+@pytest.mark.asyncio
+async def test_evict_count_zero_with_items_through_api():
+    """Evicting with count=0 through the API evicts nothing even with items cached."""
+    from httpx import AsyncClient, ASGITransport
+    from app.main import create_app
+    from app.services.cache import get_cache
+    
+    app = create_app()
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        # Clear cache first and put some data
+        cache = get_cache()
+        cache.clear()
+        cache.put(0, 0, b"test data")
+        
+        # Evict with count=0
+        response = await ac.post("/api/v1/cache/evict", json={"count": 0})
+        assert response.status_code == 200
+        data = response.json()
+        assert data["requested"] == 0
+        assert data["evicted"] == []
+        assert data["evictions_total"] == 0
+        # Data should still be there
+        assert cache.get(0, 0) == b"test data"
